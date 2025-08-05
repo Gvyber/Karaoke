@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karaoke Night</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5; /* Fallback color */
+            /* Colorful background with musical items */
+            background-image:
+                url('https://placehold.co/50x50/ADD8E6/000000?text=🎤'), /* Microphone */
+                url('https://placehold.co/50x50/90EE90/000000?text=🎹'), /* Piano */
+                url('https://placehold.co/50x50/FFB6C1/000000?text=🎸'), /* Guitar */
+                url('https://placehold.co/50x50/FFD700/000000?text=🥁'); /* Drums */
+            background-repeat: repeat;
+            background-size: 80px 80px; /* Adjust size of icons */
+            background-position:
+                0px 0px,
+                40px 40px,
+                80px 0px,
+                120px 40px; /* Staggered positions for a pattern */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            position: relative; /* Needed for z-index */
+            z-index: 10; /* Ensure content is above background images */
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+            min-width: 200px;
+        }
+        input[type="text"]:focus {
+            border-color: #6366f1;
+        }
+        button {
+            background-color: #6366f1;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+        }
+        button:hover {
+            background-color: #4f46e5;
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+            overflow: hidden;
+            border-radius: 10px;
+            background-color: #e2e8f0; /* Placeholder background */
+            display: none; /* Hidden by default */
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 10px;
+        }
+        .message-box {
+            background-color: #fff3cd;
+            color: #664d03;
+            padding: 15px;
+            border: 1px solid #ffecb5;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none; /* Hidden by default */
+        }
+        .subtitle {
+            font-size: 1.2rem;
+            color: #4a5568;
+            margin-top: -10px; /* Adjust to bring it closer to the title */
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Karaoke Night Fun!</h1>
+        <p class="subtitle">Oya you sef run am if e easy</p>
+        <p class="text-gray-600 mb-6">Enter a song title to find its karaoke version on YouTube.</p>
+
+        <div class="input-group">
+            <input type="text" id="songInput" placeholder="e.g., Bohemian Rhapsody">
+            <button id="searchButton">Find Karaoke</button>
+        </div>
+
+        <div id="messageBox" class="message-box"></div>
+
+        <div id="videoEmbed" class="video-container">
+            <!-- YouTube video will be embedded here -->
+        </div>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const songInput = document.getElementById('songInput');
+        const searchButton = document.getElementById('searchButton');
+        const videoEmbed = document.getElementById('videoEmbed');
+        const messageBox = document.getElementById('messageBox');
+
+        /**
+         * Displays a message to the user.
+         * @param {string} message - The message to display.
+         * @param {string} type - The type of message (e.g., 'error', 'info').
+         */
+        function showMessage(message, type = 'info') {
+            messageBox.textContent = message;
+            messageBox.style.display = 'block';
+            if (type === 'error') {
+                messageBox.style.backgroundColor = '#f8d7da';
+                messageBox.style.color = '#721c24';
+                messageBox.style.borderColor = '#f5c6cb';
+            } else {
+                messageBox.style.backgroundColor = '#fff3cd';
+                messageBox.style.color = '#664d03';
+                messageBox.style.borderColor = '#ffecb5';
+            }
+        }
+
+        /**
+         * Hides any currently displayed message.
+         */
+        function hideMessage() {
+            messageBox.style.display = 'none';
+        }
+
+        /**
+         * Handles the search button click event.
+         * Constructs a YouTube embed URL for karaoke and displays it.
+         */
+        searchButton.addEventListener('click', () => {
+            const songTitle = songInput.value.trim(); // Get and trim the input value
+            hideMessage(); // Hide previous messages
+
+            if (songTitle === '') {
+                showMessage('Please enter a song title.', 'error');
+                return;
+            }
+
+            // Encode the song title for use in a URL
+            const encodedSongTitle = encodeURIComponent(songTitle + ' karaoke');
+
+            // Construct the YouTube embed URL for a search playlist
+            // This allows YouTube to handle the search and show relevant karaoke videos
+            const youtubeEmbedUrl = `https://www.youtube.com/embed?listType=search&list=${encodedSongTitle}`;
+
+            // Create an iframe element
+            const iframe = document.createElement('iframe');
+            iframe.src = youtubeEmbedUrl;
+            iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
+            iframe.setAttribute('allowfullscreen', '');
+            iframe.setAttribute('title', `YouTube video player for ${songTitle} karaoke`);
+
+            // Clear any existing content in the video embed container
+            videoEmbed.innerHTML = '';
+            // Append the new iframe
+            videoEmbed.appendChild(iframe);
+            // Make the video container visible
+            videoEmbed.style.display = 'block';
+        });
+
+        // Optional: Allow pressing Enter key to search
+        songInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    </script>
+</body>
+</html>
